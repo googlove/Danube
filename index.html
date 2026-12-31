@@ -1,0 +1,59 @@
+<!DOCTYPE html><html lang="uk"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src blob: data:; base-uri 'none'; form-action 'none'"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Дунай • Рені — Джурджулешти</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#081924;color:#ecf7fc;font:16px/1.5 system-ui}main{max-width:660px;margin:auto;padding:22px 15px}header,.row{display:flex;align-items:center;justify-content:space-between;gap:9px}h1{font-size:23px;margin:0}small,label,p{color:#aac2ce;font-size:14px}p{margin:9px 0}section,details,article{background:#102936;border:1px solid #254553;border-radius:18px;padding:17px;margin:16px 0}summary{cursor:pointer;font-weight:bold}button,input,textarea,select{border:1px solid #355765;background:#183947;color:inherit;border-radius:11px;padding:12px;font:inherit;min-width:0;width:100%}button{font-weight:650;cursor:pointer}button:hover{filter:brightness(1.2)}.go{background:#60e4c6;color:#05242c;border:0}textarea,input,select{display:block;margin:5px 0 11px;background:#091e2a}textarea{resize:vertical}.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}b,#status{color:#69e8cb}em{color:#ffcf83;font:600 12px system-ui;letter-spacing:1px}svg{display:block;width:100%;height:88px}article textarea{font-size:17px}#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#eee;color:#123;padding:10px;border-radius:12px}#toast:empty{display:none}[hidden]{display:none!important}label{display:block;min-width:0}
+img{display:block;width:100%;max-height:260px;object-fit:contain;background:#081924;border-radius:12px}img[hidden]{display:none}button:disabled{opacity:.42}input[type=file]{font-size:13px}a{color:#60e4c6}.row>button{font-size:14px;padding:12px 6px}header small{text-align:right}
+</style>
+<main><header><h1>⚓ Дунай</h1><small>Рені — Джурджулешти</small></header>
+<p>Рені · 62,5–71 миля &nbsp; / &nbsp; Джурджулешти · 72,2 милі</p><section><div class="row"><b id="mode">Ручний режим</b><em id="tag">БЕЗ AIS</em></div>
+<svg viewBox="0 0 330 88" aria-hidden="true"><path d="M0 70 Q74 75 117 46 T230 35 T330 14" stroke="#194859" stroke-width="33" fill="none"/><path id="line" d="M0 70 Q74 75 117 46 T230 35 T330 14" stroke="#77bfcd" stroke-dasharray="4 5" fill="none"/><circle cx="220" cy="32" r="24" stroke="#60e4c6" fill="#60e4c625"/><circle cx="220" cy="32" r="6" fill="#60e4c6"/><path fill="#ffcf83" d="M115 38l19 -2 -11 16 -2 -9z"/></svg>
+<div class="row"><button id="demo">Приклад</button><button class="go" id="start">Новий запис</button></div>
+<p id="status" role="status">Введіть дані судна й додайте фото. Чернетки залишаються в цій вкладці до її закриття або оновлення.</p></section>
+<details id="manual"><summary>Створити повідомлення вручну</summary>
+<label>Судно<input id="ship"></label><div class="grid"><label>Країна або код<input id="flag" placeholder="RS"></label><label>Тип<input id="kind" placeholder="Танкер"></label></div>
+<label>Напрямок<select id="dir"><option>Вгору проти течії</option><option>Вниз за течією</option><option>Напрямок невідомий</option></select></label>
+<div class="grid"><label>Миля<select id="mile"></select></label><label>Прямує до<input id="dest"></label></div><button id="make">Сформувати текст</button></details>
+<header><strong>Повідомлення</strong><small id="count">0</small></header><div id="cards"></div>
+<p>Оберіть Signal у меню Android. Якщо підпис зник, скопіюйте текст і вставте під фото перед надсиланням.  Перед відправкою звірте дані. Схема умовна. Для навігації використовуйте штатні засоби.</p></main><div id="toast" role="status"></div>
+<script>
+const $=id=>document.getElementById(id),val=id=>$(id).value.trim()
+for(let i=722;i>=625;i--)$('mile').add(new Option((i/10).toLocaleString('uk'),String(i/10)))
+$('mile').value='71'
+let tip
+function say(s){$('toast').textContent=s;clearTimeout(tip);tip=setTimeout(()=>$('toast').textContent='',3200)}
+function country(s){
+s=String(s||'').trim()
+if(!/^[a-z]{2}$/i.test(s))return s||'Прапор невідомий'
+s=s.toUpperCase()
+try{return new Intl.DisplayNames(['uk'],{type:'region'}).of(s)+' '+Array.from(s,x=>String.fromCodePoint(x.charCodeAt(0)+127397)).join('')}catch{return s}}
+function card(name,f,k,d,m,dest,source,ids=[]){
+let a=document.createElement('article')
+a.innerHTML='<em></em><textarea rows="6" aria-label="Текст черговому"></textarea><img hidden alt="Фото судна"><p class="hint">Додайте фото саме цього судна.</p><label>Фото з галереї або камери<input type="file" accept="image/jpeg,image/png,image/webp"></label><label><input style="display:inline;width:auto" type="checkbox" disabled> Підтверджую, що на фото це судно</label><div class="row"><button>Копіювати текст</button><button class="go" disabled>Фото + текст у Signal</button><button style="width:auto" aria-label="Видалити">×</button></div>'
+a.querySelector('em').textContent=source+' · '+new Date().toLocaleTimeString('uk')
+let t=a.querySelector('textarea'),[copy,share,del]=a.querySelectorAll('button')
+let num=Number(Number(m).toFixed(1)),unit={one:'миля',few:'милі',many:'миль',other:'милі'}[new Intl.PluralRules('uk').select(num)]
+t.value=[name,country(f),k||'Тип невідомий',d,dest?'Прямує до '+dest:'',m===''?'Миля невідома':num.toLocaleString('uk')+' '+unit].filter(Boolean).join('\n')
+copy.onclick=async()=>{try{await navigator.clipboard.writeText(t.value);say('Скопійовано')}catch{t.focus();t.select();say(document.execCommand('copy')?'Скопійовано':'Скопіюйте виділений текст')}}
+const pic=a.querySelector('img'),hint=a.querySelector('.hint'),pick=a.querySelector('[type=file]'),ok=a.querySelector('[type=checkbox]')
+let file,url,rev=0
+function reset(){if(url)URL.revokeObjectURL(url);file=null;ok.checked=false;ok.disabled=true;share.disabled=true;pic.hidden=true;pic.removeAttribute('src')}
+async function attach(f,msg){
+const ticket=++rev;reset()
+if(!f||!['image/jpeg','image/png','image/webp'].includes(f.type)||f.size>15000000){hint.textContent='Виберіть JPEG, PNG або WebP до 15 МБ.';return}
+url=URL.createObjectURL(f);pic.src=url
+try{await pic.decode();if(ticket!==rev)return;file=f;pic.hidden=false;ok.disabled=false;hint.textContent=msg+' Перевірте назву, фото та підпис.'}
+catch{if(ticket===rev){reset();hint.textContent='Не вдалося прочитати фото.'}}}
+pick.onchange=()=>attach(pick.files[0],'Вибране фото.')
+ok.onchange=()=>share.disabled=!file||!ok.checked
+share.onclick=async()=>{
+if(!file||!ok.checked||!t.value.trim())return say('Перевірте фото й текст.')
+const payload={files:[file],text:t.value}
+try{if(!navigator.share||navigator.canShare&&!navigator.canShare(payload))throw Error()
+await navigator.share(payload)}
+catch(e){if(e.name!=='AbortError')hint.textContent='Передача недоступна. Скопіюйте текст і додайте фото в Signal вручну.'}}
+del.onclick=()=>{rev++;reset();a.remove();$('count').textContent=$('cards').childElementCount}
+$('cards').prepend(a);$('count').textContent=$('cards').childElementCount;say('Готова нова чернетка')}
+$('make').onclick=()=>{if(!val('ship'))return say('Введіть назву судна');card(val('ship'),val('flag'),val('kind'),val('dir'),val('mile'),val('dest'),'ВРУЧНУ');$('manual').open=false}
+$('demo').onclick=()=>card('RUBIKON 4','RS','Танкер','Вгору проти течії',71,'','ДЕМО')
+$('start').onclick=()=>{$('manual').open=true;$('ship').focus()}
+</script></html>
